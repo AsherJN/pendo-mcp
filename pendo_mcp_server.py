@@ -1075,44 +1075,44 @@ async def _try_feature_usage_fallback(days_back: int) -> Optional[str]:
         features_data = await make_pendo_request("/api/v1/feature", params={'limit': 5})
         if features_data and isinstance(features_data, list) and len(features_data) > 0:
             feature_ids = [f.get('id') for f in features_data[:3] if f.get('id')]
-            
-            if feature_ids:
-                # Try to get feature adoption data
-                for feature_id in feature_ids:
-                    pipeline = [
-                        {
-                            "source": {
-                                "featureEvents": {"featureId": feature_id},
-                                "timeSeries": {
-                                    "period": "dayRange",
-                                    "first": "now()",
-                                    "count": -days_back
-                                }
-                            }
-                        },
-                        {
-                            "reduce": {
-                                "totalClicks": {"sum": "numEvents"},
-                                "uniqueUsers": {"count": "visitorId"}
-                            }
-                        }
-                    ]
+            ## TEMPORARILY DISABILING
+            # if feature_ids:
+            #     # Try to get feature adoption data
+            #     for feature_id in feature_ids:
+            #         pipeline = [
+            #             {
+            #                 "source": {
+            #                     "featureEvents": {"featureId": feature_id},
+            #                     "timeSeries": {
+            #                         "period": "dayRange",
+            #                         "first": "now()",
+            #                         "count": -days_back
+            #                     }
+            #                 }
+            #             },
+            #             {
+            #                 "reduce": {
+            #                     "totalClicks": {"sum": "numEvents"},
+            #                     "uniqueUsers": {"count": "visitorId"}
+            #                 }
+            #             }
+            #         ]
                     
-                    query = {
-                        "response": {"mimeType": "application/json"},
-                        "request": {"pipeline": pipeline}
-                    }
+            #         query = {
+            #             "response": {"mimeType": "application/json"},
+            #             "request": {"pipeline": pipeline}
+            #         }
                     
-                    data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
-                    if data and data.get('results'):
-                        result = data['results'][0]
-                        clicks = result.get('totalClicks', 0)
-                        users = result.get('uniqueUsers', 0)
-                        if clicks > 0 or users > 0:
-                            feature_name = next((f.get('name', 'Unknown') for f in features_data if f.get('id') == feature_id), 'Unknown')
-                            return f"Feature Activity Found - '{feature_name}': {clicks:,} clicks from {users:,} users"
+            #         data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
+            #         if data and data.get('results'):
+            #             result = data['results'][0]
+            #             clicks = result.get('totalClicks', 0)
+            #             users = result.get('uniqueUsers', 0)
+            #             if clicks > 0 or users > 0:
+            #                 feature_name = next((f.get('name', 'Unknown') for f in features_data if f.get('id') == feature_id), 'Unknown')
+            #                 return f"Feature Activity Found - '{feature_name}': {clicks:,} clicks from {users:,} users"
                 
-                return "Features found but no recent activity detected"
+            #     return "Features found but no recent activity detected"
     except Exception as e:
         logger.info(f"Feature fallback failed: {e}")
     return None
@@ -1190,7 +1190,7 @@ async def _try_page_activity_fallback(days_back: int) -> Optional[str]:
 
 @mcp.tool()
 async def analyze_usage(
-    segment_id: Optional[str] = None,
+    segment_id: str = "iKX0VB3q0z570asxKfPGLBIbGoA",
     visitor_id: Optional[str] = None,
     account_id: Optional[str] = None,
     days_back: int = 30,
@@ -1342,15 +1342,14 @@ async def analyze_usage(
     except Exception as e:
         logger.info(f"Primary usage analysis failed: {e}")
     
-    # FALLBACK STRATEGY 1: Try feature usage analysis
-    feature_fallback = await _try_feature_usage_fallback(days_back)
-    if feature_fallback:
-        return f"""❓ Broad usage data unavailable.
-🔄 **Fallback Analysis - Feature Usage:**
+#     # FALLBACK STRATEGY 1: Try feature usage analysis
+#     feature_fallback = await _try_feature_usage_fallback(days_back)
+#     if feature_fallback:
+#         return f"""❓ Broad usage data unavailable.
+# 🔄 **Fallback Analysis - Feature Usage:**
 
-{feature_fallback}
-
-💡 **Tip**: For detailed feature analysis, try: analyze_feature_adoption()"""
+# {feature_fallback}
+# """
     
     # FALLBACK STRATEGY 2: Try page activity analysis  
     page_fallback = await _try_page_activity_fallback(days_back)
@@ -1379,216 +1378,215 @@ async def analyze_usage(
 • search_pages(include_metrics=True) - Page-level usage data
 • search_features(include_metrics=True) - Feature engagement data  
 • search_visitors(active_since={days_back}) - Recent visitor activity
-• analyze_feature_adoption() - Specific feature performance
 
 💡 **Platform Status**: This may indicate a new platform with limited tracking data.
    Consider checking if events are being properly instrumented."""
 
 @mcp.tool()
-async def analyze_feature_adoption(
-    feature_ids: Optional[List[str]] = None,
-    page_ids: Optional[List[str]] = None,
-    segment_id: Optional[str] = None,
-    days_back: int = 30,
-    group_by: str = "total"
-) -> str:
-    """
-    Analyze feature and page adoption rates.
+# async def analyze_feature_adoption(
+#     feature_ids: Optional[List[str]] = None,
+#     page_ids: Optional[List[str]] = None,
+#     segment_id: Optional[str] = None,
+#     days_back: int = 30,
+#     group_by: str = "total"
+# ) -> str:
+#     """
+#     Analyze feature and page adoption rates.
     
-    Args:
-        feature_ids: List of feature IDs to analyze
-        page_ids: List of page IDs to analyze
-        segment_id: Optional segment filter
-        days_back: Number of days to analyze (default: 30)
-        group_by: Group by 'total', 'day', or 'week' (default: 'total')
-    """
+#     Args:
+#         feature_ids: List of feature IDs to analyze
+#         page_ids: List of page IDs to analyze
+#         segment_id: Optional segment filter
+#         days_back: Number of days to analyze (default: 30)
+#         group_by: Group by 'total', 'day', or 'week' (default: 'total')
+#     """
     
-    if not feature_ids and not page_ids:
-        return "At least one feature_id or page_id is required."
+#     if not feature_ids and not page_ids:
+#         return "At least one feature_id or page_id is required."
     
-    if days_back < 1 or days_back > 90:
-        return "Days back must be between 1 and 90."
+#     if days_back < 1 or days_back > 90:
+#         return "Days back must be between 1 and 90."
     
-    if group_by not in ['total', 'day', 'week']:
-        return "Group by must be 'total', 'day', or 'week'."
+#     if group_by not in ['total', 'day', 'week']:
+#         return "Group by must be 'total', 'day', or 'week'."
     
-    # Get total visitor count for adoption calculation
-    total_visitors_query = {
-        "response": {"mimeType": "application/json"},
-        "request": {
-            "pipeline": [
-                {"source": {"visitors": None}}
-            ]
-        }
-    }
+#     # Get total visitor count for adoption calculation
+#     total_visitors_query = {
+#         "response": {"mimeType": "application/json"},
+#         "request": {
+#             "pipeline": [
+#                 {"source": {"visitors": None}}
+#             ]
+#         }
+#     }
     
-    if segment_id:
-        total_visitors_query["request"]["pipeline"].append({"segment": {"id": segment_id}})
+#     if segment_id:
+#         total_visitors_query["request"]["pipeline"].append({"segment": {"id": segment_id}})
     
-    total_visitors_query["request"]["pipeline"].append({"count": None})
+#     total_visitors_query["request"]["pipeline"].append({"count": None})
     
-    total_data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=total_visitors_query)
-    total_visitors = 1  # Default to avoid division by zero
-    if total_data and total_data.get('results'):
-        total_visitors = total_data['results'][0].get('count', 1) if total_data['results'] else 1
+#     total_data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=total_visitors_query)
+#     total_visitors = 1  # Default to avoid division by zero
+#     if total_data and total_data.get('results'):
+#         total_visitors = total_data['results'][0].get('count', 1) if total_data['results'] else 1
     
-    results_by_item = {}
+#     results_by_item = {}
     
-    # Analyze features
-    if feature_ids:
-        for feature_id in feature_ids:
-            period = "dayRange" if group_by == 'day' else "weekRange" if group_by == 'week' else "dayRange"
+#     # Analyze features
+#     if feature_ids:
+#         for feature_id in feature_ids:
+#             period = "dayRange" if group_by == 'day' else "weekRange" if group_by == 'week' else "dayRange"
             
-            pipeline = [
-                {
-                    "source": {
-                        "featureEvents": {"featureId": feature_id},
-                        "timeSeries": {
-                            "period": period,
-                            "first": "now()",
-                            "count": -days_back if group_by == 'day' else -4
-                        }
-                    }
-                }
-            ]
+#             pipeline = [
+#                 {
+#                     "source": {
+#                         "featureEvents": {"featureId": feature_id},
+#                         "timeSeries": {
+#                             "period": period,
+#                             "first": "now()",
+#                             "count": -days_back if group_by == 'day' else -4
+#                         }
+#                     }
+#                 }
+#             ]
             
-            if segment_id:
-                pipeline.append({"segment": {"id": segment_id}})
+#             if segment_id:
+#                 pipeline.append({"segment": {"id": segment_id}})
             
-            if group_by == 'total':
-                pipeline.append({
-                    "reduce": {
-                        "totalClicks": {"sum": "numEvents"},
-                        "uniqueUsers": {"count": "visitorId"}
-                    }
-                })
-            else:
-                group_field = 'day' if group_by == 'day' else 'week'
-                pipeline.append({
-                    "group": {
-                        "group": [group_field],
-                        "fields": {
-                            "clicks": {"sum": "numEvents"},
-                            "users": {"count": "visitorId"}
-                        }
-                    }
-                })
-                pipeline.append({"sort": [group_field]})
+#             if group_by == 'total':
+#                 pipeline.append({
+#                     "reduce": {
+#                         "totalClicks": {"sum": "numEvents"},
+#                         "uniqueUsers": {"count": "visitorId"}
+#                     }
+#                 })
+#             else:
+#                 group_field = 'day' if group_by == 'day' else 'week'
+#                 pipeline.append({
+#                     "group": {
+#                         "group": [group_field],
+#                         "fields": {
+#                             "clicks": {"sum": "numEvents"},
+#                             "users": {"count": "visitorId"}
+#                         }
+#                     }
+#                 })
+#                 pipeline.append({"sort": [group_field]})
             
-            query = {
-                "response": {"mimeType": "application/json"},
-                "request": {"pipeline": pipeline}
-            }
+#             query = {
+#                 "response": {"mimeType": "application/json"},
+#                 "request": {"pipeline": pipeline}
+#             }
             
-            data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
-            if data and data.get('results'):
-                results_by_item[f"feature_{feature_id}"] = data['results']
+#             data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
+#             if data and data.get('results'):
+#                 results_by_item[f"feature_{feature_id}"] = data['results']
     
-    # Analyze pages
-    if page_ids:
-        for page_id in page_ids:
-            period = "dayRange" if group_by == 'day' else "weekRange" if group_by == 'week' else "dayRange"
+#     # Analyze pages
+#     if page_ids:
+#         for page_id in page_ids:
+#             period = "dayRange" if group_by == 'day' else "weekRange" if group_by == 'week' else "dayRange"
             
-            pipeline = [
-                {
-                    "source": {
-                        "pageEvents": {"pageId": page_id},
-                        "timeSeries": {
-                            "period": period,
-                            "first": "now()",
-                            "count": -days_back if group_by == 'day' else -4
-                        }
-                    }
-                }
-            ]
+#             pipeline = [
+#                 {
+#                     "source": {
+#                         "pageEvents": {"pageId": page_id},
+#                         "timeSeries": {
+#                             "period": period,
+#                             "first": "now()",
+#                             "count": -days_back if group_by == 'day' else -4
+#                         }
+#                     }
+#                 }
+#             ]
             
-            if segment_id:
-                pipeline.append({"segment": {"id": segment_id}})
+#             if segment_id:
+#                 pipeline.append({"segment": {"id": segment_id}})
             
-            if group_by == 'total':
-                pipeline.append({
-                    "reduce": {
-                        "totalViews": {"sum": "numEvents"},
-                        "uniqueUsers": {"count": "visitorId"}
-                    }
-                })
-            else:
-                group_field = 'day' if group_by == 'day' else 'week'
-                pipeline.append({
-                    "group": {
-                        "group": [group_field],
-                        "fields": {
-                            "views": {"sum": "numEvents"},
-                            "users": {"count": "visitorId"}
-                        }
-                    }
-                })
-                pipeline.append({"sort": [group_field]})
+#             if group_by == 'total':
+#                 pipeline.append({
+#                     "reduce": {
+#                         "totalViews": {"sum": "numEvents"},
+#                         "uniqueUsers": {"count": "visitorId"}
+#                     }
+#                 })
+#             else:
+#                 group_field = 'day' if group_by == 'day' else 'week'
+#                 pipeline.append({
+#                     "group": {
+#                         "group": [group_field],
+#                         "fields": {
+#                             "views": {"sum": "numEvents"},
+#                             "users": {"count": "visitorId"}
+#                         }
+#                     }
+#                 })
+#                 pipeline.append({"sort": [group_field]})
             
-            query = {
-                "response": {"mimeType": "application/json"},
-                "request": {"pipeline": pipeline}
-            }
+#             query = {
+#                 "response": {"mimeType": "application/json"},
+#                 "request": {"pipeline": pipeline}
+#             }
             
-            data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
-            if data and data.get('results'):
-                results_by_item[f"page_{page_id}"] = data['results']
+#             data = await make_pendo_request("/api/v1/aggregation", method="POST", json_body=query)
+#             if data and data.get('results'):
+#                 results_by_item[f"page_{page_id}"] = data['results']
     
-    # Format output
-    output_lines = [f"Feature Adoption Analysis - Last {days_back} days"]
-    if segment_id:
-        output_lines.append(f"Segment: {segment_id}")
-    output_lines.append(f"Total Visitors in Scope: {total_visitors:,}")
-    output_lines.append(f"Grouping: {group_by}")
-    output_lines.append("=" * 50)
+#     # Format output
+#     output_lines = [f"Feature Adoption Analysis - Last {days_back} days"]
+#     if segment_id:
+#         output_lines.append(f"Segment: {segment_id}")
+#     output_lines.append(f"Total Visitors in Scope: {total_visitors:,}")
+#     output_lines.append(f"Grouping: {group_by}")
+#     output_lines.append("=" * 50)
     
-    for item_key, results in results_by_item.items():
-        item_type, item_id = item_key.split('_', 1)
+#     for item_key, results in results_by_item.items():
+#         item_type, item_id = item_key.split('_', 1)
         
-        output_lines.append(f"\n{item_type.title()}: {item_id}")
+#         output_lines.append(f"\n{item_type.title()}: {item_id}")
         
-        if group_by == 'total':
-            if results:
-                result = results[0]
-                if item_type == 'feature':
-                    clicks = result.get('totalClicks', 0)
-                    users = result.get('uniqueUsers', 0)
-                    adoption_rate = (users / total_visitors * 100) if total_visitors > 0 else 0
+#         if group_by == 'total':
+#             if results:
+#                 result = results[0]
+#                 if item_type == 'feature':
+#                     clicks = result.get('totalClicks', 0)
+#                     users = result.get('uniqueUsers', 0)
+#                     adoption_rate = (users / total_visitors * 100) if total_visitors > 0 else 0
                     
-                    output_lines.append(f"  Total Clicks: {clicks:,}")
-                    output_lines.append(f"  Unique Users: {users:,}")
-                    output_lines.append(f"  Adoption Rate: {adoption_rate:.1f}%")
-                else:  # page
-                    views = result.get('totalViews', 0)
-                    users = result.get('uniqueUsers', 0)
-                    adoption_rate = (users / total_visitors * 100) if total_visitors > 0 else 0
+#                     output_lines.append(f"  Total Clicks: {clicks:,}")
+#                     output_lines.append(f"  Unique Users: {users:,}")
+#                     output_lines.append(f"  Adoption Rate: {adoption_rate:.1f}%")
+#                 else:  # page
+#                     views = result.get('totalViews', 0)
+#                     users = result.get('uniqueUsers', 0)
+#                     adoption_rate = (users / total_visitors * 100) if total_visitors > 0 else 0
                     
-                    output_lines.append(f"  Total Views: {views:,}")
-                    output_lines.append(f"  Unique Visitors: {users:,}")
-                    output_lines.append(f"  Adoption Rate: {adoption_rate:.1f}%")
-        else:
-            for row in results[:10]:  # Limit to 10 periods
-                period_field = 'day' if group_by == 'day' else 'week'
-                period_timestamp = row.get(period_field, 0)
+#                     output_lines.append(f"  Total Views: {views:,}")
+#                     output_lines.append(f"  Unique Visitors: {users:,}")
+#                     output_lines.append(f"  Adoption Rate: {adoption_rate:.1f}%")
+#         else:
+#             for row in results[:10]:  # Limit to 10 periods
+#                 period_field = 'day' if group_by == 'day' else 'week'
+#                 period_timestamp = row.get(period_field, 0)
                 
-                if period_timestamp:
-                    if group_by == 'day':
-                        period_str = format_date(period_timestamp)
-                    else:
-                        period_str = f"Week of {format_date(period_timestamp)}"
-                else:
-                    period_str = 'Unknown'
+#                 if period_timestamp:
+#                     if group_by == 'day':
+#                         period_str = format_date(period_timestamp)
+#                     else:
+#                         period_str = f"Week of {format_date(period_timestamp)}"
+#                 else:
+#                     period_str = 'Unknown'
                 
-                if item_type == 'feature':
-                    clicks = row.get('clicks', 0)
-                    users = row.get('users', 0)
-                    output_lines.append(f"  {period_str}: {users} users, {clicks} clicks")
-                else:
-                    views = row.get('views', 0)
-                    users = row.get('users', 0)
-                    output_lines.append(f"  {period_str}: {users} visitors, {views} views")
+#                 if item_type == 'feature':
+#                     clicks = row.get('clicks', 0)
+#                     users = row.get('users', 0)
+#                     output_lines.append(f"  {period_str}: {users} users, {clicks} clicks")
+#                 else:
+#                     views = row.get('views', 0)
+#                     users = row.get('users', 0)
+#                     output_lines.append(f"  {period_str}: {users} visitors, {views} views")
     
-    return "\n".join(output_lines)
+#     return "\n".join(output_lines)
 
 @mcp.tool()
 async def analyze_retention(
@@ -1965,9 +1963,9 @@ async def calculate_product_engagement(
             "userBase": "visitors",
             "numerator": "daily",
             "denominator": "monthly"
-        },
-        "adoption": {
-            "userBase": "visitors"
+        # },
+        # "adoption": {
+        #     "userBase": "visitors"
         },
         "growth": {
             "userBase": "visitors"
@@ -1975,10 +1973,10 @@ async def calculate_product_engagement(
     }
     
     # Add features to adoption config if provided
-    if features_list:
-        config["adoption"]["events"] = [
-            {"kind": "feature", "id": fid} for fid in features_list
-        ]
+    # if features_list:
+    #     config["adoption"]["events"] = [
+    #         {"kind": "feature", "id": fid} for fid in features_list
+    #     ]
     
     pes_query = {
         "appId": None,
@@ -2028,13 +2026,13 @@ async def calculate_product_engagement(
             # Extract scores
             pes_score = result.get('pes', 0)
             stickiness = result.get('stickiness', 0)
-            adoption = result.get('adoption', 0)
+            # adoption = result.get('adoption', 0)
             growth = result.get('growth', 0)
             
             output_lines.append(f"  PES Score: {pes_score:.2f}")
             output_lines.append(f"  Components:")
             output_lines.append(f"    Stickiness: {stickiness:.2%}")
-            output_lines.append(f"    Adoption: {adoption:.2%}")
+            # output_lines.append(f"    Adoption: {adoption:.2%}")
             output_lines.append(f"    Growth: {growth:.2%}")
             
             # Interpretation
